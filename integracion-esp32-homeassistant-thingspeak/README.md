@@ -2,9 +2,9 @@
 
 Sistema IoT que mide la frecuencia cardiaca y detecta flama con un ESP32, controla 6 LEDs desde Home Assistant y publica los datos en un canal de ThingSpeak.
 
-- **Video de demostración:** `<ENLACE_YOUTUBE>`
-- **Canal de ThingSpeak:** `<ENLACE_CANAL>`
-- **Autor:** `<NOMBRE>` — `<MATERIA / UNIVERSIDAD>`
+- **Video de demostración:** https://youtu.be/m8c1e3Gwtuk?si=b1FZ5QanN4PPa2Fk
+- **Canal de ThingSpeak:** https://thingspeak.mathworks.com/channels/3610889
+- **Autor:** Sebastian Agudelo Giraldo — Tecnologias de comunicacion moderna
 
 ## Objetivo
 
