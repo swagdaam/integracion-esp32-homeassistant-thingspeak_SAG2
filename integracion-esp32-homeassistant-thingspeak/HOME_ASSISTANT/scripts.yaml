@@ -1,0 +1,43 @@
+# =====================================================================
+# scripts.yaml
+# enviar_a_thingspeak: lee el estado de las entidades del ESP32 y las
+# envía a ThingSpeak mediante rest_command.thingspeak_update.
+#
+# Mapeo de campos del canal:
+#   field1 = BPM (0 si no hay latidos recientes)
+#   field2 = Flama (1 detectada, 0 no)
+#   field3..field8 = LED 1..LED 6 (1 encendido, 0 apagado)
+#
+# Si los entity_id no coinciden, verificarlos en
+# Herramientas para desarrolladores -> Estados.
+# =====================================================================
+
+enviar_a_thingspeak:
+  alias: "Enviar datos a ThingSpeak"
+  description: "Lee las entidades del ESP32 y hace el HTTP POST a ThingSpeak"
+  mode: single
+  sequence:
+    - action: rest_command.thingspeak_update
+      data:
+        field1: >-
+          {% set s = states.sensor.pruebasss_frecuencia_cardiaca %}
+          {% if s is not none and s.state not in ['unknown', 'unavailable']
+                and (now() - s.last_reported).total_seconds() < 10 %}
+            {{ s.state | float(0) | round(0) | int }}
+          {% else %}
+            0
+          {% endif %}
+        field2: "{{ 1 if is_state('binary_sensor.pruebasss_sensor_de_flama', 'on') else 0 }}"
+        field3: "{{ 1 if is_state('light.pruebasss_led_1', 'on') else 0 }}"
+        field4: "{{ 1 if is_state('light.pruebasss_led_2', 'on') else 0 }}"
+        field5: "{{ 1 if is_state('light.pruebasss_led_3', 'on') else 0 }}"
+        field6: "{{ 1 if is_state('light.pruebasss_led_4', 'on') else 0 }}"
+        field7: "{{ 1 if is_state('light.pruebasss_led_5', 'on') else 0 }}"
+        field8: "{{ 1 if is_state('light.pruebasss_led_6', 'on') else 0 }}"
+      response_variable: respuesta
+    - action: system_log.write
+      data:
+        level: info
+        logger: thingspeak
+        message: >-
+          ThingSpeak HTTP {{ respuesta.status }} - entrada {{ respuesta.content }}

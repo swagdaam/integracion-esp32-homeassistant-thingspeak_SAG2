@@ -1,0 +1,160 @@
+# =====================================================================
+# esp32_esphome.yaml
+# ESP32 WROOM-32D (placa esp32dev) con ESPHome
+#   - 6 LEDs ............ GPIO16, 17, 18, 19, 21, 22
+#   - Sensor de flama ... salida digital DO en GPIO27
+#   - PulseSensor ....... señal analógica en GPIO34 (ADC1)
+#
+# La información llega a Home Assistant por la API nativa de ESPHome.
+# El envío a ThingSpeak lo realiza Home Assistant (ver carpeta HOME_ASSISTANT/).
+# Las claves se leen desde secrets.yaml, que NO se incluye en el repositorio.
+# =====================================================================
+
+esphome:
+  name: pruebasss
+  friendly_name: pruebasss
+
+esp32:
+  variant: esp32
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: pruebasss Fallback Hotspot
+    password: !secret ap_password
+  use_address: 192.168.1.29
+
+captive_portal:
+
+# ───────────── LEDs (GPIO -> resistencia 220 ohm -> LED -> GND) ─────────────
+output:
+  - platform: gpio
+    pin: GPIO16
+    id: led1_out
+  - platform: gpio
+    pin: GPIO17
+    id: led2_out
+  - platform: gpio
+    pin: GPIO18
+    id: led3_out
+  - platform: gpio
+    pin: GPIO19
+    id: led4_out
+  - platform: gpio
+    pin: GPIO21
+    id: led5_out
+  - platform: gpio
+    pin: GPIO22
+    id: led6_out
+
+light:
+  - platform: binary
+    id: led1
+    name: "Luz_balcon"
+    output: led1_out
+  - platform: binary
+    id: led2
+    name: "Luz_baño"
+    output: led2_out
+  - platform: binary
+    id: led3
+    name: "Luz cocina"
+    output: led3_out
+  - platform: binary
+    id: led4
+    name: "Luz estudio"
+    output: led4_out
+  - platform: binary
+    id: led5
+    name: "Luz habitacion"
+    output: led5_out
+  - platform: binary
+    id: led6
+    name: "Luz sala"
+    output: led6_out
+
+# ───────────── Sensor de flama ─────────────
+binary_sensor:
+  - platform: gpio
+    id: flama
+    name: "Sensor de flama"
+    pin:
+      number: GPIO27
+      mode: INPUT
+    device_class: problem
+    filters:
+      - invert:          # quitar si el módulo activa DO en HIGH
+      - delayed_on: 100ms
+      - delayed_off: 500ms
+
+# ───────────── Sensor de pulsos (PulseSensor) ─────────────
+sensor:
+  # Señal cruda: no se publica, solo se usa para detectar los latidos
+  - platform: adc
+    pin: GPIO34
+    id: pulse_raw
+    internal: true
+    attenuation: 12db      # si da advertencia, usar 11db
+    update_interval: 10ms
+    on_value:
+      then:
+        - lambda: |-
+            static float P = 1.65f, T = 1.65f, thr = 1.65f;
+            static bool pulse = false;
+            static uint32_t last_beat = 0;
+            const uint32_t now = millis();
+            const uint32_t N = now - last_beat;
+
+            // Sin latidos por 2.5 s: reinicia (dedo retirado)
+            if (last_beat != 0 && N > 2500) {
+              thr = 1.65f; P = 1.65f; T = 1.65f;
+              pulse = false;
+              last_beat = 0;
+              return;
+            }
+
+            if (x < thr && N > 300 && x < T) T = x;
+            if (x > thr && x > P) P = x;
+
+            // Flanco de subida = latido
+            if (x > thr && !pulse && N > 300) {
+              pulse = true;
+              if (last_beat != 0 && N < 2000) {
+                float bpm = 60000.0f / N;
+                if (bpm > 40 && bpm < 200) id(bpm_sensor).publish_state(bpm);
+              }
+              last_beat = now;
+            }
+
+            // Flanco de bajada: recalcula el umbral adaptativo
+            if (x < thr && pulse) {
+              pulse = false;
+              thr = (P - T) / 2.0f + T;
+              P = thr;
+              T = thr;
+            }
+
+  # Frecuencia cardiaca calculada (latidos por minuto)
+  - platform: template
+    id: bpm_sensor
+    name: "Frecuencia cardiaca"
+    unit_of_measurement: "bpm"
+    icon: mdi:heart-pulse
+    accuracy_decimals: 0
+    state_class: measurement
+    filters:
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 1

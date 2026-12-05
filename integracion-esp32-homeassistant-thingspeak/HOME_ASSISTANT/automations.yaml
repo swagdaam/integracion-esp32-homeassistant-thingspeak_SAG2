@@ -1,0 +1,25 @@
+# =====================================================================
+# automations.yaml
+# Gestionan el envío de información de Home Assistant a ThingSpeak.
+#
+# ThingSpeak (cuenta gratuita) acepta una actualización cada 15 s como
+# mínimo, por eso el envío periódico se programa cada 20 s.
+# =====================================================================
+
+- id: thingspeak_envio_periodico
+  alias: "ThingSpeak - Envío periódico cada 20 s"
+  description: >-
+    Cada 20 segundos ejecuta el script que envía BPM, flama y estado de
+    los 6 LEDs a ThingSpeak, solo si el ESP32 está en línea.
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      seconds: "/20"
+  conditions:
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: light.pruebasss_led_1
+          state: unavailable
+  actions:
+    - action: script.enviar_a_thingspeak

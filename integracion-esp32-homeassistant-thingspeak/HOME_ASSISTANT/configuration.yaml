@@ -1,0 +1,30 @@
+# =====================================================================
+# configuration.yaml (fragmento)
+# Modificaciones realizadas en Home Assistant para la integración
+# ESP32 -> Home Assistant -> ThingSpeak.
+# Solo se agregan las líneas marcadas; el resto del archivo no cambia.
+# =====================================================================
+
+# Configuración base de Home Assistant (ya existente)
+default_config:
+
+# --- Líneas agregadas para esta integración ---
+
+# Automatizaciones (envío periódico a ThingSpeak)
+automation: !include automations.yaml
+
+# Scripts (lectura de entidades y llamada al servicio HTTP)
+script: !include scripts.yaml
+
+# Servicio HTTP POST hacia la API de ThingSpeak
+rest_command: !include rest_command.yaml
+
+# --- Fin de las líneas agregadas ---
+
+# El dispositivo ESP32 (pruebasss) se agrega desde:
+#   Ajustes -> Dispositivos y servicios -> ESPHome
+# usando la clave de cifrado definida en ESPHome/esp32_esphome.yaml.
+# No requiere configuración adicional en este archivo.
+
+# secrets.yaml de Home Assistant (NO se incluye en el repositorio):
+#   thingspeak_update_url: "https://api.thingspeak.com/update.json?api_key=TU_WRITE_API_KEY"

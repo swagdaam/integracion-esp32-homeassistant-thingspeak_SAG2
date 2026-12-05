@@ -1,0 +1,17 @@
+# =====================================================================
+# rest_command.yaml
+# Servicio HTTP POST hacia ThingSpeak (rest_command.thingspeak_update).
+#
+# - La URL, que incluye el Write API Key, se lee desde secrets.yaml para
+#   no exponer la clave en el repositorio.
+# - Los 8 campos del canal se reciben como variables (field1 ... field8)
+#   desde el script enviar_a_thingspeak.
+# =====================================================================
+
+thingspeak_update:
+  url: !secret thingspeak_update_url
+  method: post
+  content_type: "application/x-www-form-urlencoded"
+  timeout: 15
+  payload: >-
+    field1={{ field1 }}&field2={{ field2 }}&field3={{ field3 }}&field4={{ field4 }}&field5={{ field5 }}&field6={{ field6 }}&field7={{ field7 }}&field8={{ field8 }}
